@@ -4,14 +4,27 @@
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 #include <RTClib.h>
+
+// 1 = SH1106 OLED (shows up at 0x3C but stays blank with the SSD1306 driver), 0 = SSD1306
+#define USE_SH1106 1
+
+#if USE_SH1106
+#include <Adafruit_SH110X.h>
+Adafruit_SH1106G display(128, 64, &Wire, -1);
+#define OLED_WHITE SH110X_WHITE
+bool oledBegin() { return display.begin(0x3C, true); }
+#else
+#include <Adafruit_SSD1306.h>
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+#define OLED_WHITE SSD1306_WHITE
+bool oledBegin() { return display.begin(SSD1306_SWITCHCAPVCC, 0x3C); }
+#endif
 
 const int PIN_SDA = 6;
 const int PIN_SCL = 7;
 const int PIN_BAT_ADC = 0;
 
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
 RTC_DS3231 rtc;
 
 float batteryVolts() {
@@ -37,7 +50,7 @@ void setup() {
   Serial.begin(115200);
   analogReadResolution(12);
   Wire.begin(PIN_SDA, PIN_SCL);
-  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  oledBegin();
   rtc.begin(&Wire);
 }
 
@@ -47,12 +60,12 @@ void loop() {
   int pct = batteryPercent(v);
 
   display.clearDisplay();
-  display.setTextColor(SSD1306_WHITE);
+  display.setTextColor(OLED_WHITE);
 
   // battery icon, top right
-  display.drawRect(100, 2, 24, 10, SSD1306_WHITE);
-  display.fillRect(124, 5, 2, 4, SSD1306_WHITE);
-  display.fillRect(102, 4, 20 * pct / 100, 6, SSD1306_WHITE);
+  display.drawRect(100, 2, 24, 10, OLED_WHITE);
+  display.fillRect(124, 5, 2, 4, OLED_WHITE);
+  display.fillRect(102, 4, 20 * pct / 100, 6, OLED_WHITE);
 
   display.setTextSize(1);
   display.setCursor(0, 3);

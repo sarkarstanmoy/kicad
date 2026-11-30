@@ -6,10 +6,28 @@
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 #include <RTClib.h>
 #include "esp_sleep.h"
 #include "driver/gpio.h"
+
+// 1 = SH1106 OLED (shows up at 0x3C but stays blank with the SSD1306 driver), 0 = SSD1306
+#define USE_SH1106 1
+
+#if USE_SH1106
+#include <Adafruit_SH110X.h>
+Adafruit_SH1106G display(128, 64, &Wire, -1);
+#define OLED_WHITE SH110X_WHITE
+bool oledBegin() { return display.begin(0x3C, true); }
+void oledContrast(uint8_t c) { display.setContrast(c); }
+void oledOff() { display.oled_command(SH110X_DISPLAYOFF); }
+#else
+#include <Adafruit_SSD1306.h>
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+#define OLED_WHITE SSD1306_WHITE
+bool oledBegin() { return display.begin(SSD1306_SWITCHCAPVCC, 0x3C); }
+void oledContrast(uint8_t c) { display.ssd1306_command(SSD1306_SETCONTRAST); display.ssd1306_command(c); }
+void oledOff() { display.ssd1306_command(SSD1306_DISPLAYOFF); }
+#endif
 
 const int PIN_SDA = 6;
 const int PIN_SCL = 7;
@@ -18,7 +36,6 @@ const int PIN_SEL = 4;
 const int PIN_DOWN = 5;
 const unsigned long SLEEP_AFTER_MS = 15000;
 
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
 RTC_DS3231 rtc;
 
 // kept across deep sleep
@@ -39,14 +56,13 @@ bool pressed(int pin) {
 
 void setBrightness(int value) {
   brightness = constrain(value, 0, 255);
-  display.ssd1306_command(SSD1306_SETCONTRAST);
-  display.ssd1306_command(brightness);
+  oledContrast(brightness);
 }
 
 void goToSleep() {
   display.clearDisplay();
   display.display();
-  display.ssd1306_command(SSD1306_DISPLAYOFF);
+  oledOff();
 
   // don't fall asleep while a button is still held, or it wakes straight away
   while (digitalRead(PIN_UP) == LOW || digitalRead(PIN_SEL) == LOW || digitalRead(PIN_DOWN) == LOW) {
@@ -69,7 +85,7 @@ void goToSleep() {
 void draw() {
   DateTime now = rtc.now();
   display.clearDisplay();
-  display.setTextColor(SSD1306_WHITE);
+  display.setTextColor(OLED_WHITE);
 
   if (screen == 0) {
     display.setTextSize(3);
@@ -93,8 +109,8 @@ void draw() {
 
   // dots show which screen you're on
   for (int i = 0; i < 3; i++) {
-    if (i == screen) display.fillCircle(56 + i * 8, 60, 2, SSD1306_WHITE);
-    else display.drawCircle(56 + i * 8, 60, 2, SSD1306_WHITE);
+    if (i == screen) display.fillCircle(56 + i * 8, 60, 2, OLED_WHITE);
+    else display.drawCircle(56 + i * 8, 60, 2, OLED_WHITE);
   }
   display.display();
 }
@@ -106,7 +122,7 @@ void setup() {
   pinMode(PIN_DOWN, INPUT_PULLUP);
 
   Wire.begin(PIN_SDA, PIN_SCL);
-  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  oledBegin();
   rtc.begin(&Wire);
   setBrightness(brightness);
 

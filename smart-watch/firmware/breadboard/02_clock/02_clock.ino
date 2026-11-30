@@ -1,16 +1,29 @@
 // Stage 2: read the time from the DS3231 and show it on the OLED.
 // Set the time from the serial monitor: T2026-11-30 18:45:00  (then Enter)
-// Libraries: Adafruit SSD1306 (+ Adafruit GFX), RTClib.
+// Libraries: Adafruit SH110X or Adafruit SSD1306 (+ Adafruit GFX), RTClib.
 
 #include <Wire.h>
 #include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 #include <RTClib.h>
+
+// 1 = SH1106 OLED (shows up at 0x3C but stays blank with the SSD1306 driver), 0 = SSD1306
+#define USE_SH1106 1
+
+#if USE_SH1106
+#include <Adafruit_SH110X.h>
+Adafruit_SH1106G display(128, 64, &Wire, -1);
+#define OLED_WHITE SH110X_WHITE
+bool oledBegin() { return display.begin(0x3C, true); }
+#else
+#include <Adafruit_SSD1306.h>
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+#define OLED_WHITE SSD1306_WHITE
+bool oledBegin() { return display.begin(SSD1306_SWITCHCAPVCC, 0x3C); }
+#endif
 
 const int PIN_SDA = 6;
 const int PIN_SCL = 7;
 
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
 RTC_DS3231 rtc;
 
 void setTimeFromSerial() {
@@ -35,7 +48,7 @@ void setup() {
   delay(1500);
   Wire.begin(PIN_SDA, PIN_SCL);
 
-  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+  if (!oledBegin()) {
     Serial.println("OLED not found at 0x3C");
   }
   if (!rtc.begin(&Wire)) {
@@ -54,7 +67,7 @@ void loop() {
   DateTime now = rtc.now();
 
   display.clearDisplay();
-  display.setTextColor(SSD1306_WHITE);
+  display.setTextColor(OLED_WHITE);
 
   display.setTextSize(3);
   display.setCursor(4, 8);
