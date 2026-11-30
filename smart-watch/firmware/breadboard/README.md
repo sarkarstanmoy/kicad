@@ -22,8 +22,9 @@ Stages 1–3 are powered from the ESP32's own USB-C cable. The battery is only a
      serial monitor stays blank.
    - Library Manager → install **Adafruit SH110X**, **Adafruit SSD1306** (both pull in
      Adafruit GFX) and **RTClib** by Adafruit.
-   - Sketches 02–04 start with `#define USE_SH1106 1` for SH1106 OLEDs (common on cheap
-     0.96" boards). Set it to `0` if yours is an SSD1306.
+   - Sketches 02–04 start with `#define USE_SH1106 0` (SSD1306, most 0.96" OLEDs). Set it
+     to `1` if your display is an SH1106. The display runs at 100 kHz, which is reliable on
+     breadboard jumper wires.
 3. If upload fails: hold **BOOT**, tap **RESET**, release BOOT, then upload again.
 
 ## Placing the ESP32-C3 SuperMini
@@ -109,7 +110,7 @@ the battery voltage and an estimated percentage.
 |---|---|
 | Scanner finds nothing | SDA/SCL swapped? GPIO6 = SDA, GPIO7 = SCL. Is the module powered (3V3, GND)? |
 | Finds 0x3C but not 0x68 (or the reverse) | That module's wiring or header soldering |
-| OLED blank but found at 0x3C | Wrong driver: flip `USE_SH1106` at the top of the sketch (1 = SH1106, 0 = SSD1306) |
+| OLED blank, or a line of random dots, but found at 0x3C | Wrong driver: flip `USE_SH1106` at the top of the sketch (0 = SSD1306, 1 = SH1106). Keep OLED wires short |
 | Time resets on every power-up | No CR1220 backup cell, or it's flat (expected if you skipped it) |
 | Buttons don't wake it | Make sure they're on GPIO3/4/5 (only GPIO0–5 can wake the C3). If it still won't wake, add a 100k pull-up from each button's GPIO to 3V3 |
 | Battery voltage reads ~0 | GPIO0 wiring, or the slide switch is off |

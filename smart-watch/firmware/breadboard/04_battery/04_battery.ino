@@ -6,17 +6,17 @@
 #include <Adafruit_GFX.h>
 #include <RTClib.h>
 
-// 1 = SH1106 OLED (shows up at 0x3C but stays blank with the SSD1306 driver), 0 = SSD1306
-#define USE_SH1106 1
+// 0 = SSD1306 (most 0.96" OLEDs), 1 = SH1106 (try this if the screen stays blank or shows garbage)
+#define USE_SH1106 0
 
 #if USE_SH1106
 #include <Adafruit_SH110X.h>
-Adafruit_SH1106G display(128, 64, &Wire, -1);
+Adafruit_SH1106G display(128, 64, &Wire, -1, 100000, 100000);  // 100 kHz: safe on breadboard wires
 #define OLED_WHITE SH110X_WHITE
 bool oledBegin() { return display.begin(0x3C, true); }
 #else
 #include <Adafruit_SSD1306.h>
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
+Adafruit_SSD1306 display(128, 64, &Wire, -1, 100000, 100000);  // 100 kHz: safe on breadboard wires
 #define OLED_WHITE SSD1306_WHITE
 bool oledBegin() { return display.begin(SSD1306_SWITCHCAPVCC, 0x3C); }
 #endif
